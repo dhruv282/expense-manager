@@ -57,11 +57,91 @@ class _EditRecurringScheduleState extends State<EditRecurringSchedule> {
     recurrenceScheduleAutoConfirm = widget.schedule.autoConfirm;
   }
 
+  Future<void> _submit(
+    ExpenseProvider expenseProvider,
+    CurrencyProvider currencyProvider,
+  ) async {
+    if (isSubmitting || !_formKey.currentState!.validate()) return;
+
+    final hasPendingTransactions = expenseProvider.pendingTransactions.keys
+        .any((schedule) => schedule.id == widget.schedule.id);
+    if (hasPendingTransactions) {
+      final shouldContinue = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Are you sure?'),
+          content: const Text(
+            'All currently pending transactions from this schedule will be lost.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      );
+      if (shouldContinue != true || !mounted) return;
+    }
+
+    final recurringSchedule = RecurringSchedule(
+      id: widget.schedule.id,
+      lastExecuted: widget.schedule.lastExecuted,
+      description: formControllerMap[descriptionTextFormFieldLabel]!.text,
+      cost: currencyProvider.parseAmount(
+        formControllerMap[amountTextFormFieldLabel]!.text,
+      ),
+      category: formControllerMap[categoryTextFormFieldLabel]!.text,
+      autoConfirm: recurrenceScheduleAutoConfirm,
+      recurrenceRule: RecurrenceRule.fromJson(reccurenceRuleJson).toString(),
+    );
+
+    setState(() {
+      isSubmitting = true;
+    });
+    try {
+      await expenseProvider.updateRecurringSchedule(recurringSchedule);
+      if (!mounted) return;
+      showSnackBar(
+        context,
+        'Recurring Schedule updated!',
+        SnackBarColor.success,
+      );
+      Navigator.pop(context);
+    } catch (error) {
+      logger.e(error);
+      if (mounted) {
+        showSnackBar(
+          context,
+          'Failed to update recurring schedule :(',
+          SnackBarColor.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSubmitting = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final expenseProvider = Provider.of<ExpenseProvider>(context);
     final currencyProvider = Provider.of<CurrencyProvider>(context);
-    final theme = Theme.of(context);
+    if (isSubmitting) {
+      return const Scaffold(
+        body: SafeArea(
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
+    }
+
     return Scaffold(
         body: SafeArea(
       child: Scaffold(
@@ -201,95 +281,9 @@ class _EditRecurringScheduleState extends State<EditRecurringSchedule> {
           ),
         ),
         bottomSheet: ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(200, 50),
-            backgroundColor: isSubmitting
-                ? theme.colorScheme.primary
-                : theme.colorScheme.inversePrimary,
-          ),
-          onPressed: () {
-            // Ignore button presses with ongoing submit operation.
-            if (!isSubmitting) {
-              setState(() {
-                isSubmitting = true;
-              });
-              if (_formKey.currentState!.validate()) {
-                void submit() {
-                  RecurringSchedule recurringSchedule = RecurringSchedule(
-                    id: widget.schedule.id,
-                    lastExecuted: widget.schedule.lastExecuted,
-                    description:
-                        formControllerMap[descriptionTextFormFieldLabel]!.text,
-                    cost: currencyProvider.parseAmount(
-                      formControllerMap[amountTextFormFieldLabel]!.text,
-                    ),
-                    category:
-                        formControllerMap[categoryTextFormFieldLabel]!.text,
-                    autoConfirm: recurrenceScheduleAutoConfirm,
-                    recurrenceRule:
-                        RecurrenceRule.fromJson(reccurenceRuleJson).toString(),
-                  );
-                  expenseProvider
-                      .updateRecurringSchedule(recurringSchedule)
-                      .then((_) {
-                    if (!context.mounted) return;
-                    showSnackBar(
-                      context,
-                      'Recurring Schedule updated!',
-                      SnackBarColor.success,
-                    );
-                    Navigator.pop(context);
-                  }).catchError((e) {
-                    logger.e(e);
-                    if (!context.mounted) return;
-                    showSnackBar(
-                      context,
-                      'Failed to update recurring schedule :(',
-                      SnackBarColor.error,
-                    );
-                  });
-                }
-
-                if (expenseProvider.pendingTransactions.keys
-                    .map((e) => e.id)
-                    .contains(widget.schedule.id)) {
-                  showDialog(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                            title: Text('Are you sure?'),
-                            content: Text(
-                                'All currently pending transactions from this schedule will be lost.'),
-                            actions: [
-                              TextButton(
-                                  onPressed: () {
-                                    Navigator.of(context).pop();
-                                  },
-                                  child: Text('Cancel')),
-                              FilledButton(
-                                  onPressed: () {
-                                    submit();
-                                  },
-                                  child: Text('Continue')),
-                            ],
-                          ));
-                } else {
-                  submit();
-                }
-              }
-              setState(() {
-                isSubmitting = false;
-              });
-            }
-          },
-          child: Text(
-            'Submit',
-            style: TextStyle(
-              fontSize: 20,
-              color: isSubmitting
-                  ? theme.colorScheme.inversePrimary
-                  : theme.colorScheme.primary,
-            ),
-          ),
+          style: ElevatedButton.styleFrom(minimumSize: const Size(200, 50)),
+          onPressed: () => _submit(expenseProvider, currencyProvider),
+          child: const Text('Submit'),
         ),
       ),
     ));

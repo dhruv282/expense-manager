@@ -222,17 +222,18 @@ class _ExpenseFormState extends State<ExpenseForm> {
                       }
 
                       widget.onSubmit(expense, recurringSchedule).then((res) {
+                        if (!context.mounted) return;
                         widget.onSuccess();
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                        }
+                        Navigator.pop(context);
                       }).catchError((error) {
                         logger.e(error);
-                        widget.onError();
+                        if (mounted) widget.onError();
                       }).whenComplete(() {
-                        setState(() {
-                          isSubmitting = false;
-                        });
+                        if (mounted) {
+                          setState(() {
+                            isSubmitting = false;
+                          });
+                        }
                       });
                     } else {
                       setState(() {
