@@ -32,9 +32,7 @@ class _HomeState extends State<Home> {
     var dbManager = DatabaseManager();
     var dbConfigStore = DatabaseConfigStore();
     var config = await dbConfigStore.getDatabaseConfig();
-    var result =
-        await dbManager.connect(config.endpoint, config.connectionSettings);
-    return result != null;
+    return dbManager.connect(config.endpoint, config.connectionSettings);
   }
 
   Future<void> _initializeExpenseProvider(BuildContext context) async {
@@ -46,33 +44,33 @@ class _HomeState extends State<Home> {
       }
       throw Exception('Failed to initialize database connection');
     }).catchError((error) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        showSnackBar(
-          context,
-          'Failed to load expense data',
-          SnackBarColor.error,
-        );
-      });
+      if (!context.mounted) return;
+      showSnackBar(context, 'Failed to load expense data', SnackBarColor.error);
     });
   }
 
   void navigateToSettingsPage() async {
     await Navigator.push(
         context, MaterialPageRoute(builder: (context) => const SettingsPage()));
+    if (!mounted) return;
     checkDBConfigFlow();
   }
 
   void navigateToDatabaseConfigPage() async {
     await Navigator.push(context,
         MaterialPageRoute(builder: (context) => const DatabaseConfigForm()));
+    if (!mounted) return;
     checkDBConfigFlow();
   }
 
   void checkDBConfigFlow() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _isDBConfigComplete().then((val) {
+        if (!mounted) return;
         if (val) {
           _initializeExpenseProvider(context).whenComplete(() {
+            if (!mounted) return;
             setState(() {
               _isLoading = false;
             });
@@ -86,6 +84,7 @@ class _HomeState extends State<Home> {
           );
         }
       }).catchError((error) {
+        if (!mounted) return;
         navigateToDatabaseConfigPage();
         showSnackBar(
           context,
@@ -162,15 +161,27 @@ class _HomeState extends State<Home> {
                 ),
                 IconButton(
                   tooltip: 'Refresh Data',
-                  onPressed: () {
+                  onPressed: () async {
                     setState(() {
                       _isLoading = true;
                     });
-                    expenseProvider.initialize().whenComplete(() {
-                      setState(() {
-                        _isLoading = false;
-                      });
-                    });
+                    try {
+                      await expenseProvider.initialize();
+                    } catch (error) {
+                      if (context.mounted) {
+                        showSnackBar(
+                          context,
+                          'Failed to load expense data',
+                          SnackBarColor.error,
+                        );
+                      }
+                    } finally {
+                      if (context.mounted) {
+                        setState(() {
+                          _isLoading = false;
+                        });
+                      }
+                    }
                   },
                   icon: const Icon(Icons.refresh),
                 ),

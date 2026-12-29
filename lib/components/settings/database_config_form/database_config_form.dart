@@ -195,8 +195,13 @@ class _DatabaseConfigFormState extends State<DatabaseConfigForm> {
                           var dbConfig =
                               await dbConfigStore.getDatabaseConfig();
                           var dbManager = DatabaseManager();
-                          await dbManager.connect(
-                              dbConfig.endpoint, dbConfig.connectionSettings);
+                          final connected = await dbManager.connect(
+                            dbConfig.endpoint,
+                            dbConfig.connectionSettings,
+                          );
+                          if (!connected) {
+                            throw StateError('Database connection failed');
+                          }
                         } catch (error) {
                           if (context.mounted) {
                             showSnackBar(
@@ -204,9 +209,10 @@ class _DatabaseConfigFormState extends State<DatabaseConfigForm> {
                                 'Failed to refresh DB connection :(',
                                 SnackBarColor.error);
                           }
+                          completedSuccessfully = false;
                         }
 
-                        if (context.mounted) {
+                        if (completedSuccessfully && context.mounted) {
                           Navigator.pop(context);
                         }
                       }
