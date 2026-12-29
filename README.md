@@ -8,7 +8,21 @@ Expense Manager is an open-source expense tracking and visualization app develop
 
 ## Features
 
-📊 **Dashboard Overview** — Visualize your financial data with interactive widgets like pie charts and income vs. expense trends.
+📊 **Dashboard Overview** — Review totals and patterns for the selected year or time period. The dashboard always shows category totals and shows pending recurring transactions when there are entries to review. Its configurable widgets can be enabled, hidden, reordered, and resized:
+
+- **Expense Distribution** — Breakdown of expenses by category for the selected period.
+- **Expense vs Income** — Compare total expenses with income and see the resulting net amount.
+- **Expense Trends** — Monthly income and expense totals over time.
+- **Category Trends** — Monthly expense totals grouped by category; categories can be shown or hidden.
+- **Monthly Net Cash Flow** — Monthly income minus expenses, filling gaps between months with recorded transactions.
+- **Spending Activity** — Monthly expense transaction counts and median purchase sizes.
+- **Spending Insights** — Neutral comparisons based on recorded expenses:
+  - **Transaction count** — Compares expense transaction counts in the latest two complete months. Shown only when the counts differ.
+  - **Median purchase size** — Compares the median expense amount in those months. Requires at least three expenses in each month and a difference of at least 20%.
+  - **Leading category** — Notes when the category with the highest expense total changes between the two months. Requires expenses in both months.
+  - **Year-over-year expenses** — Compares the latest complete month with the same month a year earlier. Requires recorded expenses in that prior-year month, a nonzero prior-year total, and a difference of at least 20%.
+
+Month-to-month insights are available when the selected period includes two complete months. Year-over-year insights use available transaction history even when viewing a single year.
 
 ✍️ **Track Transactions** — Add, edit, and delete income and expense entries with support for categories, descriptions, dates, and amounts.
 
