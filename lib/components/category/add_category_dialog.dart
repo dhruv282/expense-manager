@@ -3,8 +3,13 @@ import 'package:expense_manager/utils/logger/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-Future showAddCategoryDialog(context, String dialogTitle, String dialogHintText,
-    Future Function(String val, bool isIncome) onAdd, Function onAddError) {
+Future showAddCategoryDialog(
+  BuildContext context,
+  String dialogTitle,
+  String dialogHintText,
+  Future Function(String val, bool isIncome) onAdd,
+  Function onAddError,
+) {
   return showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -38,74 +43,101 @@ class AddCategoryDialog extends StatefulWidget {
 class _AddCategoryDialogState extends State<AddCategoryDialog> {
   final TextEditingController controller = TextEditingController();
   var isIncome = false;
+  var isSubmitting = false;
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final expenseProvider = Provider.of<ExpenseProvider>(context);
     return AlertDialog(
       title: Text(widget.dialogTitle),
-      content: Wrap(children: [
-        Column(children: [
-          TextField(
-            controller: controller,
-            decoration: InputDecoration(hintText: widget.dialogHintText),
-          ),
-          const SizedBox(height: 20),
-          ToggleButtons(
-            borderRadius: BorderRadius.circular(10),
-            isSelected: [isIncome, !isIncome],
-            onPressed: (index) {
-              setState(() {
-                isIncome = index == 0;
-              });
-            },
-            children: [
-              Padding(
-                  padding: EdgeInsets.only(left: 10, right: 10),
-                  child: Row(spacing: 10, children: [
-                    Icon(
-                      Icons.payments,
-                      color: expenseProvider.incomeColor,
-                    ),
-                    Text('Income')
-                  ])),
-              Padding(
-                  padding: EdgeInsets.only(left: 10, right: 10),
-                  child: Row(spacing: 10, children: [
-                    Icon(
-                      Icons.money_off,
-                      color: expenseProvider.expenseColor,
-                    ),
-                    Text('Expense')
-                  ])),
+      content: isSubmitting
+          ? const SizedBox(
+              height: 80,
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : Wrap(children: [
+              Column(children: [
+                TextField(
+                  controller: controller,
+                  decoration: InputDecoration(hintText: widget.dialogHintText),
+                ),
+                const SizedBox(height: 20),
+                ToggleButtons(
+                  borderRadius: BorderRadius.circular(10),
+                  isSelected: [isIncome, !isIncome],
+                  onPressed: (index) {
+                    setState(() {
+                      isIncome = index == 0;
+                    });
+                  },
+                  children: [
+                    Padding(
+                        padding: EdgeInsets.only(left: 10, right: 10),
+                        child: Row(spacing: 10, children: [
+                          Icon(
+                            Icons.payments,
+                            color: expenseProvider.incomeColor,
+                          ),
+                          Text('Income')
+                        ])),
+                    Padding(
+                        padding: EdgeInsets.only(left: 10, right: 10),
+                        child: Row(spacing: 10, children: [
+                          Icon(
+                            Icons.money_off,
+                            color: expenseProvider.expenseColor,
+                          ),
+                          Text('Expense')
+                        ])),
+                  ],
+                ),
+              ])
+            ]),
+      actions: isSubmitting
+          ? null
+          : [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: _addCategory,
+                child: const Text('Add'),
+              ),
             ],
-          ),
-        ])
-      ]),
-      actions: [
-        TextButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-          },
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () {
-            String val = controller.text.trim();
-            if (val.isNotEmpty) {
-              widget.onAdd(val, isIncome).then((value) {
-                if (context.mounted) {
-                  Navigator.pop(context);
-                }
-              }).catchError((error) {
-                logger.e(error);
-                widget.onAddError();
-              });
-            }
-          },
-          child: const Text('Add'),
-        ),
-      ],
     );
+  }
+
+  Future<void> _addCategory() async {
+    if (isSubmitting) return;
+
+    final value = controller.text.trim();
+    if (value.isEmpty) return;
+
+    setState(() {
+      isSubmitting = true;
+    });
+
+    try {
+      await widget.onAdd(value, isIncome);
+      if (mounted) Navigator.pop(context);
+    } catch (error) {
+      logger.e(error);
+      if (mounted) widget.onAddError();
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSubmitting = false;
+        });
+      }
+    }
   }
 }

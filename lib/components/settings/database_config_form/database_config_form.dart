@@ -56,9 +56,51 @@ class _DatabaseConfigFormState extends State<DatabaseConfigForm> {
         }
       });
     }
+    if (!mounted) return;
     setState(() {
       isLoadingConfig = false;
     });
+  }
+
+  Future<void> _submit() async {
+    if (isSubmitting || !_formKey.currentState!.validate()) return;
+
+    setState(() {
+      isSubmitting = true;
+    });
+
+    var failureMessage = 'Failed to save config :(';
+    try {
+      for (final entry in configToFieldMap.entries) {
+        await dbConfigStore.setConfigValue(
+          entry.key,
+          formControllerMap[entry.value]!.text,
+        );
+      }
+
+      failureMessage = 'Failed to refresh DB connection :(';
+      final dbConfig = await dbConfigStore.getDatabaseConfig();
+      final connected = await DatabaseManager().connect(
+        dbConfig.endpoint,
+        dbConfig.connectionSettings,
+      );
+      if (!connected) {
+        throw StateError('Database connection failed');
+      }
+
+      if (mounted) Navigator.pop(context);
+    } catch (error) {
+      logger.e(error);
+      if (mounted) {
+        showSnackBar(context, failureMessage, SnackBarColor.error);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSubmitting = false;
+        });
+      }
+    }
   }
 
   String? checkEmptyInput(String? value) {
@@ -71,7 +113,7 @@ class _DatabaseConfigFormState extends State<DatabaseConfigForm> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return isLoadingConfig
+    return isLoadingConfig || isSubmitting
         ? const Center(child: CircularProgressIndicator())
         : Scaffold(
             body: SafeArea(
@@ -160,76 +202,12 @@ class _DatabaseConfigFormState extends State<DatabaseConfigForm> {
               bottomSheet: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(200, 50),
-                  backgroundColor: isSubmitting
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.inversePrimary,
+                  backgroundColor: theme.colorScheme.inversePrimary,
                 ),
-                onPressed: () async {
-                  // Ignore button presses with ongoing submit operation.
-                  if (!isSubmitting) {
-                    setState(() {
-                      isSubmitting = true;
-                    });
-                    // Validate returns true if the form is valid, or false otherwise.
-                    if (_formKey.currentState!.validate()) {
-                      bool completedSuccessfully = true;
-
-                      // Update values in config store
-                      for (var e in configToFieldMap.entries) {
-                        try {
-                          await dbConfigStore.setConfigValue(
-                              e.key, formControllerMap[e.value]!.text);
-                        } catch (error) {
-                          logger.e(error);
-                          if (context.mounted) {
-                            showSnackBar(context, 'Failed to save config :(',
-                                SnackBarColor.error);
-                          }
-                          completedSuccessfully = false;
-                          break;
-                        }
-                      }
-
-                      if (completedSuccessfully) {
-                        try {
-                          var dbConfig =
-                              await dbConfigStore.getDatabaseConfig();
-                          var dbManager = DatabaseManager();
-                          final connected = await dbManager.connect(
-                            dbConfig.endpoint,
-                            dbConfig.connectionSettings,
-                          );
-                          if (!connected) {
-                            throw StateError('Database connection failed');
-                          }
-                        } catch (error) {
-                          if (context.mounted) {
-                            showSnackBar(
-                                context,
-                                'Failed to refresh DB connection :(',
-                                SnackBarColor.error);
-                          }
-                          completedSuccessfully = false;
-                        }
-
-                        if (completedSuccessfully && context.mounted) {
-                          Navigator.pop(context);
-                        }
-                      }
-                    }
-                    setState(() {
-                      isSubmitting = false;
-                    });
-                  }
-                },
+                onPressed: _submit,
                 child: Text(
                   'Submit',
-                  style: TextStyle(
-                    fontSize: 20,
-                    color: isSubmitting
-                        ? theme.colorScheme.inversePrimary
-                        : theme.colorScheme.primary,
-                  ),
+                  style: TextStyle(color: theme.colorScheme.primary),
                 ),
               ),
             ),

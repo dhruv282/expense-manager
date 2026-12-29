@@ -40,7 +40,86 @@ void main() {
 
     provider.dispose();
   });
+
+  test('keeps all expenses current when adding outside selected year',
+      () async {
+    final provider = ExpenseProvider(
+      repository: _FakeExpenseRepository(_initialData()),
+    );
+    await provider.initialize();
+
+    await provider.addExpense(
+      ExpenseData(
+        description: 'Older transaction',
+        cost: 15,
+        date: DateTime(2024, 8),
+        category: 'Food',
+      ),
+    );
+
+    expect(provider.allExpenses.map((expense) => expense.id),
+        ['old', 'new', 'new-id']);
+    expect(provider.expenses.map((expense) => expense.id), ['new']);
+    provider.dispose();
+  });
+
+  test('keeps all expenses current when an update changes selected year',
+      () async {
+    final provider = ExpenseProvider(
+      repository: _FakeExpenseRepository(_initialData()),
+    );
+    await provider.initialize();
+    final updatedExpense = provider.expenses.single.copy()
+      ..date = DateTime(2024, 7)
+      ..description = 'Moved to prior year';
+
+    await provider.updateExpense(updatedExpense);
+
+    expect(
+      provider.allExpenses
+          .singleWhere((expense) => expense.id == 'new')
+          .description,
+      'Moved to prior year',
+    );
+    expect(provider.expenses, isEmpty);
+    provider.dispose();
+  });
+
+  test('removes deleted transactions from all expenses', () async {
+    final provider = ExpenseProvider(
+      repository: _FakeExpenseRepository(_initialData()),
+    );
+    await provider.initialize();
+
+    await provider.deleteExpense(provider.expenses.single);
+
+    expect(provider.allExpenses.map((expense) => expense.id), ['old']);
+    expect(provider.expenses, isEmpty);
+    provider.dispose();
+  });
 }
+
+InitialExpenseData _initialData() => (
+      years: [2025, 2024],
+      categoryTypes: {'Food': false},
+      expenses: [
+        ExpenseData(
+          id: 'old',
+          description: 'Older transaction',
+          cost: 10,
+          date: DateTime(2024, 6),
+          category: 'Food',
+        ),
+        ExpenseData(
+          id: 'new',
+          description: 'Recent transaction',
+          cost: 20,
+          date: DateTime(2025, 6),
+          category: 'Food',
+        ),
+      ],
+      recurringSchedules: [],
+    );
 
 class _FakeExpenseRepository implements ExpenseRepository {
   _FakeExpenseRepository(this._initialData);

@@ -102,6 +102,14 @@ class ExpenseProvider extends ChangeNotifier {
         .toList();
   }
 
+  void _applyCurrentExpenseFilter() {
+    if (_timePeriodMode) {
+      _updateExpensesWithTimePeriodFilter();
+    } else {
+      _updateExpensesWithYearFilter();
+    }
+  }
+
   /// Apply time period filter to _databaseExpenses
   void _updateExpensesWithTimePeriodFilter() {
     if (!_timePeriodMode) {
@@ -194,17 +202,13 @@ class ExpenseProvider extends ChangeNotifier {
     }
 
     return _repository.updateExpense(e).then((_) {
-      var updated = false;
-      for (var i = 0; i < _expenses.length; i++) {
-        if (_expenses[i].id == e.id) {
-          _expenses[i] = e.copy();
-          updated = true;
-          break;
-        }
-      }
-      if (!updated) {
+      final index =
+          _databaseExpenses.indexWhere((expense) => expense.id == e.id);
+      if (index == -1) {
         throw Exception('Unable to find expense with ID: ${e.id}');
       }
+      _databaseExpenses[index] = e.copy();
+      _applyCurrentExpenseFilter();
     }).whenComplete(() => notifyListeners());
   }
 
@@ -217,13 +221,15 @@ class ExpenseProvider extends ChangeNotifier {
     return _repository.insertExpense(e).then((id) {
       // Populate the ID value of the object.
       e.id = id;
-      _expenses.add(e);
+      _databaseExpenses.add(e.copy());
+      _applyCurrentExpenseFilter();
     }).whenComplete(() => notifyListeners());
   }
 
   Future deleteExpense(ExpenseData e) {
     return _repository.deleteExpense(e.id).then((_) {
-      _expenses.removeWhere((expense) => expense.id == e.id);
+      _databaseExpenses.removeWhere((expense) => expense.id == e.id);
+      _applyCurrentExpenseFilter();
     }).whenComplete(() => notifyListeners());
   }
 
