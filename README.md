@@ -39,7 +39,9 @@ docker compose up --build -f ./db_helper/docker-compose.yml
 ### App Configuration
 Once the database is online, launch the Expense Manager application and you will automatically be redirected to the database config page. Use this page to enter the database connection config.
 
-Once the connection config is submitted, the app with auto initialize required tables and enums.
+Once the connection config is submitted, the app applies any pending database migrations. Applied migration versions are recorded in the `schema_migrations` table.
+
+When changing the database schema, add a new migration in `lib/utils/database_manager/database_migrations.dart` rather than editing a migration that has already been released. Migrations should account for existing databases as well as fresh installations.
 
 ## License
 

@@ -1,12 +1,20 @@
 import 'package:expense_manager/data/expense_data.dart';
 import 'package:expense_manager/data/recurring_schedule.dart';
 import 'package:expense_manager/data/time_period_enums.dart';
+import 'package:expense_manager/repositories/expense_repository.dart';
 import 'package:expense_manager/utils/database_manager/database_manager.dart';
+import 'package:expense_manager/utils/database_manager/postgres_expense_repository.dart';
 import 'package:expense_manager/utils/logger/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:rrule/rrule.dart';
 
 class ExpenseProvider extends ChangeNotifier {
+  ExpenseProvider({ExpenseRepository? repository})
+      : _repository =
+            repository ?? PostgresExpenseRepository(DatabaseManager());
+
+  final ExpenseRepository _repository;
+
   List<ExpenseData> _expenses = [];
   List<ExpenseData> _databaseExpenses = []; // All expenses from DB (unfiltered)
   Map<String, bool> _categoryOptions = {};
@@ -37,25 +45,32 @@ class ExpenseProvider extends ChangeNotifier {
 
   late RruleL10n _l10n;
 
-  Future initialize() async {
-    RruleL10nEn.create().then((l10n) => _l10n = l10n);
-    return loadYearOptions()
-        .then((res) => loadCategoryOptions())
-        .then((res) => loadExpenseData(autoLoadLatestYear: true))
-        .then((res) => loadRecurringSchedules())
-        .then((res) => loadPendingTransactions())
-        .catchError((e) => logger.e(e))
-        .whenComplete(() => notifyListeners());
+  Future<void> initialize() async {
+    try {
+      _l10n = await RruleL10nEn.create();
+      final initialData = await _repository.loadInitialData();
+      _yearOptions = initialData.years;
+      _categoryOptions = initialData.categoryTypes;
+      _databaseExpenses = initialData.expenses;
+      _recurringSchedules = initialData.recurringSchedules;
+      _selectedYear = _yearOptions.isEmpty ? null : _yearOptions.first;
+      _updateExpensesWithYearFilter();
+      await loadPendingTransactions();
+    } catch (error) {
+      logger.e(error);
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
   }
 
   Future loadExpenseData({int? year, bool autoLoadLatestYear = false}) async {
-    var dbManager = DatabaseManager();
     _selectedYear = year;
     if (autoLoadLatestYear && _selectedYear == null && yearOptions.isNotEmpty) {
       _selectedYear = yearOptions.first;
     }
     // Load all expenses from database (no year filter)
-    return dbManager.getExpenses().then((allEntries) {
+    return _repository.getExpenses().then((allEntries) {
       _databaseExpenses = allEntries;
       if (autoLoadLatestYear || !timePeriodMode) {
         // Filter by year if selected
@@ -152,15 +167,13 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   Future loadCategoryOptions() async {
-    var dbManager = DatabaseManager();
-    return dbManager.getCategoryTypes().then((options) {
+    return _repository.getCategoryTypes().then((options) {
       _categoryOptions = options;
     });
   }
 
   Future loadYearOptions() async {
-    var dbManager = DatabaseManager();
-    return dbManager.getYears().then((options) {
+    return _repository.getYears().then((options) {
       _yearOptions = options;
     });
   }
@@ -171,8 +184,7 @@ class ExpenseProvider extends ChangeNotifier {
           'Invalid value for category in expense: ${e.category}');
     }
 
-    var dbManager = DatabaseManager();
-    return dbManager.updateExpense(e).then((_) {
+    return _repository.updateExpense(e).then((_) {
       var updated = false;
       for (var i = 0; i < _expenses.length; i++) {
         if (_expenses[i].id == e.id) {
@@ -193,8 +205,7 @@ class ExpenseProvider extends ChangeNotifier {
           'Invalid value for category in expense: ${e.category}');
     }
 
-    var dbManager = DatabaseManager();
-    return dbManager.insertExpense(e).then((id) {
+    return _repository.insertExpense(e).then((id) {
       // Populate the ID value of the object.
       e.id = id;
       _expenses.add(e);
@@ -202,8 +213,7 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   Future deleteExpense(ExpenseData e) {
-    var dbManager = DatabaseManager();
-    return dbManager.deleteExpense(e.id).then((_) {
+    return _repository.deleteExpense(e.id).then((_) {
       _expenses.removeWhere((expense) => expense.id == e.id);
     }).whenComplete(() => notifyListeners());
   }
@@ -223,10 +233,9 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   Future addCategory(String category, bool isIncome) {
-    var dbManager = DatabaseManager();
-    return dbManager
+    return _repository
         .addCategory(category)
-        .then((res) => dbManager.addCategoryType(category, isIncome))
+        .then((_) => _repository.addCategoryType(category, isIncome))
         .then((res) {
       _categoryOptions[category] = isIncome;
     }).whenComplete(() => notifyListeners());
@@ -241,8 +250,7 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   Future loadRecurringSchedules() async {
-    var dbManager = DatabaseManager();
-    return dbManager.getRecurringSchedules().then((recurring) {
+    return _repository.getRecurringSchedules().then((recurring) {
       _recurringSchedules = recurring;
     }).whenComplete(() => notifyListeners());
   }
@@ -265,8 +273,7 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   Future addRecurringSchedule(RecurringSchedule e) {
-    var dbManager = DatabaseManager();
-    return dbManager
+    return _repository
         .insertRecurringSchedule(e)
         .then((id) {
           // Populate the ID value of the object.
@@ -278,8 +285,7 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   Future updateRecurringSchedule(RecurringSchedule s) {
-    var dbManager = DatabaseManager();
-    return dbManager
+    return _repository
         .updateRecurringSchedule(s)
         .then((_) {
           var updated = false;
@@ -312,8 +318,7 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   Future deleteRecurringSchedule(RecurringSchedule e) {
-    var dbManager = DatabaseManager();
-    return dbManager.deleteRecurringSchedule(e.id).then((_) {
+    return _repository.deleteRecurringSchedule(e.id).then((_) {
       _recurringSchedules.removeWhere((expense) => expense.id == e.id);
     }).whenComplete(() => notifyListeners());
   }
