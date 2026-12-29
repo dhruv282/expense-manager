@@ -31,6 +31,7 @@ class ExpenseProvider extends ChangeNotifier {
   Color incomeColor = Color.fromARGB(255, 0, 190, 0);
   Color expenseColor = Color.fromARGB(255, 190, 0, 0);
   List<ExpenseData> get expenses => _expenses;
+  List<ExpenseData> get allExpenses => List.unmodifiable(_databaseExpenses);
   List<String> get categoryOptions => _categoryOptions.keys.toList();
   List<int> get yearOptions => _yearOptions;
   int? get selectedYear => _selectedYear;
@@ -42,6 +43,14 @@ class ExpenseProvider extends ChangeNotifier {
   bool get timePeriodMode => _timePeriodMode;
   TimePeriod get selectedTimePeriod => _selectedTimePeriod;
   DateTime? get earliestExpenseDate => _earliestExpenseDate;
+  DateTime get selectedRangeStart => _timePeriodMode
+      ? _getDateRangeStart()
+      : _selectedYear == null
+          ? DateTime(1900)
+          : DateTime(_selectedYear!, 1);
+  DateTime get selectedRangeEnd => _timePeriodMode || _selectedYear == null
+      ? DateTime.now()
+      : DateTime(_selectedYear! + 1);
 
   late RruleL10n _l10n;
 

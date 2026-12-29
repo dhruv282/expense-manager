@@ -4,6 +4,7 @@ import 'package:expense_manager/components/dashboard_widgets/expense_vs_income_l
 import 'package:expense_manager/components/dashboard_widgets/expense_vs_income_pie_chart.dart';
 import 'package:expense_manager/components/dashboard_widgets/monthly_net_cash_flow_chart.dart';
 import 'package:expense_manager/components/dashboard_widgets/monthly_spending_activity_chart.dart';
+import 'package:expense_manager/components/dashboard_widgets/spending_insights.dart';
 import 'package:flutter/material.dart';
 
 enum DashboardWidgetId {
@@ -13,6 +14,7 @@ enum DashboardWidgetId {
   categoryOverTimeChart,
   monthlyNetCashFlowChart,
   monthlySpendingActivityChart,
+  spendingInsights,
 }
 
 extension DashboardWidgetIdExtension on DashboardWidgetId {
@@ -28,6 +30,7 @@ extension DashboardWidgetIdExtension on DashboardWidgetId {
       DashboardWidgetId.categoryOverTimeChart => 'Category Trends',
       DashboardWidgetId.monthlyNetCashFlowChart => 'Monthly Net Cash Flow',
       DashboardWidgetId.monthlySpendingActivityChart => 'Spending Activity',
+      DashboardWidgetId.spendingInsights => 'Spending Insights',
     };
   }
 
@@ -39,6 +42,7 @@ extension DashboardWidgetIdExtension on DashboardWidgetId {
       DashboardWidgetId.categoryOverTimeChart => (2, 2),
       DashboardWidgetId.monthlyNetCashFlowChart => (2, 1),
       DashboardWidgetId.monthlySpendingActivityChart => (2, 2),
+      DashboardWidgetId.spendingInsights => (2, 2),
     };
   }
 
@@ -55,6 +59,7 @@ extension DashboardWidgetIdExtension on DashboardWidgetId {
         MonthlyNetCashFlowChart().getWidget(),
       DashboardWidgetId.monthlySpendingActivityChart =>
         MonthlySpendingActivityChart().getWidget(),
+      DashboardWidgetId.spendingInsights => SpendingInsights().getWidget(),
     };
   }
 }
