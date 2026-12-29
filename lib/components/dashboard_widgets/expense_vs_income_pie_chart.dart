@@ -1,7 +1,6 @@
 import 'package:expense_manager/components/dashboard_widgets/dashboard_widget.dart';
 import 'package:expense_manager/components/dashboard_widgets/helpers/pie_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 class ExpenseVsIncomePieChart extends DashboardWidget {
   @override
@@ -26,8 +25,7 @@ class ExpenseVsIncomePieChart extends DashboardWidget {
         }
         return totals;
       },
-      getDefaultLabel: (expenseProvider) {
-        final currencyFormatter = NumberFormat.simpleCurrency();
+      getDefaultLabel: (expenseProvider, currencyProvider) {
         double expenseTotal = 0;
         double incomeTotal = 0;
         for (var expense in expenseProvider.expenses) {
@@ -37,7 +35,7 @@ class ExpenseVsIncomePieChart extends DashboardWidget {
             incomeTotal += expense.cost;
           }
         }
-        return "Savings\n${currencyFormatter.format(incomeTotal - expenseTotal)}";
+        return "Savings\n${currencyProvider.format(incomeTotal - expenseTotal)}";
       },
       colorList: const [
         Colors.red,

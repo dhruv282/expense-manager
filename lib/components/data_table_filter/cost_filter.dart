@@ -1,6 +1,7 @@
-import 'package:currency_text_input_formatter/currency_text_input_formatter.dart';
 import 'package:expense_manager/components/form_helpers/form_field.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:tuple/tuple.dart';
 
 class CostFilter extends StatelessWidget {
@@ -9,6 +10,7 @@ class CostFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
     return Column(children: [
       Text(
         "Cost",
@@ -22,8 +24,8 @@ class CostFilter extends StatelessWidget {
             labelText: "From",
             hintText: "Cost Filter Range Low",
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatter: CurrencyTextInputFormatter.simpleCurrency(
-                enableNegative: false),
+            inputFormatter:
+                currencyProvider.inputFormatter(enableNegative: false),
             controller: costRangeFilter.item1,
           )),
           const SizedBox(width: 20),
@@ -32,8 +34,8 @@ class CostFilter extends StatelessWidget {
             labelText: "To",
             hintText: "Cost Filter Range High",
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatter: CurrencyTextInputFormatter.simpleCurrency(
-                enableNegative: false),
+            inputFormatter:
+                currencyProvider.inputFormatter(enableNegative: false),
             controller: costRangeFilter.item2,
           )),
         ],

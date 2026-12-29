@@ -1,4 +1,5 @@
 import 'package:expense_manager/components/settings/database_config_form/database_config_form.dart';
+import 'package:expense_manager/components/settings/currency_settings.dart';
 import 'package:expense_manager/components/settings/recurring_transactions/recurring_transactions.dart';
 import 'package:expense_manager/components/settings/theme_settings/theme_settings.dart';
 import 'package:expense_manager/components/settings/widget_config/widget_config.dart';
@@ -26,6 +27,17 @@ class _SettingsPageState extends State<SettingsPage> {
           Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => DatabaseConfigForm()),
+          );
+        },
+      ),
+      SettingsItem(
+        title: 'Currency Settings',
+        description: 'Choose how monetary amounts are displayed',
+        icon: Icons.currency_exchange,
+        onClick: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const CurrencySettings()),
           );
         },
       ),

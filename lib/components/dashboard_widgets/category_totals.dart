@@ -1,7 +1,7 @@
 import 'package:expense_manager/components/dashboard_widgets/dashboard_widget.dart';
 import 'package:expense_manager/providers/expense_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,8 +21,6 @@ class CategoryTotalsWidget extends StatefulWidget {
 
 class _CategoryTotalsWidgetState extends State<CategoryTotalsWidget> {
   final sharedPrefsKey = 'categoryTrendChart_visibleCategories';
-  final currencyFormatter =
-      NumberFormat.simpleCurrency(name: 'USD', decimalDigits: 2);
   late Set<String> _visibleCategories = {};
   SharedPreferences? _prefs;
   bool _isInitialized = false;
@@ -62,6 +60,7 @@ class _CategoryTotalsWidgetState extends State<CategoryTotalsWidget> {
   @override
   Widget build(BuildContext context) {
     final expenseProvider = Provider.of<ExpenseProvider>(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
 
     var income = 0.0;
     var expenses = 0.0;
@@ -135,23 +134,28 @@ class _CategoryTotalsWidgetState extends State<CategoryTotalsWidget> {
             spacing: 8,
             children: [
               Expanded(
-                child: _getIncomeExpenseTile(
-                    Colors.green, Icons.payments, 'Income', income),
+                child: _getIncomeExpenseTile(Colors.green, Icons.payments,
+                    'Income', income, currencyProvider),
               ),
               Expanded(
-                child: _getIncomeExpenseTile(
-                    Colors.red, Icons.money_off, 'Expenses', expenses),
+                child: _getIncomeExpenseTile(Colors.red, Icons.money_off,
+                    'Expenses', expenses, currencyProvider),
               ),
             ],
           ),
-          _buildCategoryTiles(context, expenseProvider),
+          _buildCategoryTiles(context, expenseProvider, currencyProvider),
         ],
       ),
     );
   }
 
   Widget _getIncomeExpenseTile(
-      MaterialColor c, IconData icon, String title, double total) {
+    MaterialColor c,
+    IconData icon,
+    String title,
+    double total,
+    CurrencyProvider currencyProvider,
+  ) {
     return Card(
       color: c.shade100,
       child: Padding(
@@ -166,7 +170,7 @@ class _CategoryTotalsWidgetState extends State<CategoryTotalsWidget> {
                         color: c.shade700,
                         fontWeight: FontWeight.bold,
                       )),
-              Text(currencyFormatter.format(total),
+              Text(currencyProvider.format(total),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         color: c.shade700,
                       )),
@@ -180,6 +184,7 @@ class _CategoryTotalsWidgetState extends State<CategoryTotalsWidget> {
   Widget _buildCategoryTiles(
     BuildContext context,
     ExpenseProvider expenseProvider,
+    CurrencyProvider currencyProvider,
   ) {
     final visibleCategoryList = _visibleCategories.toList();
 
@@ -208,6 +213,7 @@ class _CategoryTotalsWidgetState extends State<CategoryTotalsWidget> {
           context,
           category,
           expenseProvider,
+          currencyProvider,
         );
       }).toList(),
     );
@@ -217,6 +223,7 @@ class _CategoryTotalsWidgetState extends State<CategoryTotalsWidget> {
     BuildContext context,
     String category,
     ExpenseProvider expenseProvider,
+    CurrencyProvider currencyProvider,
   ) {
     double totalAmount = 0.0;
     for (final expense in expenseProvider.expenses) {
@@ -272,7 +279,7 @@ class _CategoryTotalsWidgetState extends State<CategoryTotalsWidget> {
                 spacing: 4,
                 children: [
                   Text(
-                    currencyFormatter.format(totalAmount),
+                    currencyProvider.format(totalAmount),
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: expenseProvider.isIncome(category)

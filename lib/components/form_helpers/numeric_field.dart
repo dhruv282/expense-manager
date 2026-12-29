@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_simple_calculator/flutter_simple_calculator.dart';
-import 'package:intl/intl.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
+import 'package:provider/provider.dart';
 
 class NumericField extends StatefulWidget {
   final TextEditingController controller;
@@ -16,8 +17,6 @@ class NumericField extends StatefulWidget {
 
 class _NumericFieldState extends State<NumericField> {
   late double total;
-  final currencyFormatter =
-      NumberFormat.simpleCurrency(name: 'USD', decimalDigits: 2);
 
   @override
   void initState() {
@@ -55,6 +54,7 @@ class _NumericFieldState extends State<NumericField> {
 
   @override
   Widget build(BuildContext context) {
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
     return OutlinedButton(
       style: OutlinedButton.styleFrom(
         shape: RoundedRectangleBorder(
@@ -66,7 +66,7 @@ class _NumericFieldState extends State<NumericField> {
           child: Row(spacing: 10, children: [
             const Icon(Icons.payments),
             Text(
-              currencyFormatter.format(total),
+              currencyProvider.format(total),
               style: Theme.of(context).textTheme.bodyLarge,
             ),
           ])),

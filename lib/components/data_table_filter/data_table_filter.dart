@@ -4,6 +4,7 @@ import 'package:expense_manager/components/data_table_filter/date_range_filter.d
 import 'package:expense_manager/components/data_table_filter/description_filter.dart';
 import 'package:expense_manager/data/expense_data.dart';
 import 'package:expense_manager/providers/expense_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:fading_edge_scrollview/fading_edge_scrollview.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -25,8 +26,9 @@ class DataTableFilter extends StatefulWidget {
 }
 
 class _DataTableFilterState extends State<DataTableFilter> {
-  final currencyFormatter = NumberFormat.simpleCurrency();
   final dateFormatter = DateFormat('MM/dd/yyyy');
+  late CurrencyProvider currencyProvider;
+  String? _lastCurrencyCode;
   int? currentYear;
   List<Widget> activeFilters = [];
   double largestAmount = 0;
@@ -68,24 +70,24 @@ class _DataTableFilterState extends State<DataTableFilter> {
               })));
     }
 
-    final costRangeFilterLow = double.parse(
-        _costRangeFilter.item1.text.replaceFirst("\$", "").replaceAll(",", ""));
-    final costRangeFilterHigh = double.parse(
-        _costRangeFilter.item2.text.replaceFirst("\$", "").replaceAll(",", ""));
+    final costRangeFilterLow =
+        currencyProvider.parseAmount(_costRangeFilter.item1.text);
+    final costRangeFilterHigh =
+        currencyProvider.parseAmount(_costRangeFilter.item2.text);
     if (costRangeFilterLow != 0 || costRangeFilterHigh != largestAmount) {
       var label =
-          "Cost is between ${currencyFormatter.format(costRangeFilterLow)} and ${currencyFormatter.format(costRangeFilterHigh)}";
+          "Cost is between ${currencyProvider.format(costRangeFilterLow)} and ${currencyProvider.format(costRangeFilterHigh)}";
       if (costRangeFilterLow != 0 && costRangeFilterHigh == largestAmount) {
         label =
-            "Cost is more than ${currencyFormatter.format(costRangeFilterLow)}";
+            "Cost is more than ${currencyProvider.format(costRangeFilterLow)}";
       } else if (costRangeFilterLow == 0 &&
           costRangeFilterHigh != largestAmount) {
         label =
-            "Cost is less than ${currencyFormatter.format(costRangeFilterHigh)}";
+            "Cost is less than ${currencyProvider.format(costRangeFilterHigh)}";
       }
       newActiveFilters.add(getFilterChip(label, () {
-        _costRangeFilter.item1.text = currencyFormatter.format(0);
-        _costRangeFilter.item2.text = currencyFormatter.format(largestAmount);
+        _costRangeFilter.item1.text = currencyProvider.format(0);
+        _costRangeFilter.item2.text = currencyProvider.format(largestAmount);
       }));
     }
 
@@ -159,10 +161,10 @@ class _DataTableFilterState extends State<DataTableFilter> {
           .toList();
     }
 
-    final costRangeFilterLow = double.parse(
-        _costRangeFilter.item1.text.replaceFirst("\$", "").replaceAll(",", ""));
-    final costRangeFilterHigh = double.parse(
-        _costRangeFilter.item2.text.replaceFirst("\$", "").replaceAll(",", ""));
+    final costRangeFilterLow =
+        currencyProvider.parseAmount(_costRangeFilter.item1.text);
+    final costRangeFilterHigh =
+        currencyProvider.parseAmount(_costRangeFilter.item2.text);
     filteredData = filteredData
         .where(
             (e) => e.cost > costRangeFilterLow && e.cost < costRangeFilterHigh)
@@ -188,6 +190,20 @@ class _DataTableFilterState extends State<DataTableFilter> {
   @override
   Widget build(BuildContext context) {
     final expenseProvider = Provider.of<ExpenseProvider>(context);
+    currencyProvider = Provider.of<CurrencyProvider>(context);
+    if (_lastCurrencyCode != null &&
+        _lastCurrencyCode != currencyProvider.currency.code) {
+      for (final controller in [
+        _costRangeFilter.item1,
+        _costRangeFilter.item2,
+      ]) {
+        if (controller.text.isNotEmpty) {
+          controller.text = currencyProvider
+              .format(currencyProvider.parseAmount(controller.text));
+        }
+      }
+    }
+    _lastCurrencyCode = currencyProvider.currency.code;
     largestAmount = expenseProvider.expenses
         .reduce((value, element) => value.cost > element.cost ? value : element)
         .cost;
@@ -200,10 +216,10 @@ class _DataTableFilterState extends State<DataTableFilter> {
     }
 
     if (_costRangeFilter.item1.text.isEmpty) {
-      _costRangeFilter.item1.text = currencyFormatter.format(0);
+      _costRangeFilter.item1.text = currencyProvider.format(0);
     }
     if (_costRangeFilter.item2.text.isEmpty) {
-      _costRangeFilter.item2.text = currencyFormatter.format(largestAmount);
+      _costRangeFilter.item2.text = currencyProvider.format(largestAmount);
     }
 
     return Row(children: [

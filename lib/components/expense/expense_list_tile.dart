@@ -1,5 +1,6 @@
 import 'package:expense_manager/data/expense_data.dart';
 import 'package:expense_manager/providers/expense_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -8,9 +9,6 @@ class ExpenseListTile extends StatelessWidget {
   final ExpenseData expense;
   final VoidCallback? onTap;
   final bool showDate;
-  final currencyFormatter =
-      NumberFormat.simpleCurrency(name: 'USD', decimalDigits: 2);
-
   ExpenseListTile({
     super.key,
     required this.expense,
@@ -21,6 +19,7 @@ class ExpenseListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expenseProvider = Provider.of<ExpenseProvider>(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
     return Card(
       child: ListTile(
         shape: RoundedRectangleBorder(
@@ -42,7 +41,7 @@ class ExpenseListTile extends StatelessWidget {
               style: TextStyle(color: Theme.of(context).colorScheme.primary),
             ),
         ]),
-        trailing: Text(currencyFormatter.format(expense.cost),
+        trailing: Text(currencyProvider.format(expense.cost),
             style: TextStyle(
               color: expenseProvider.getCategoryColor(expense.category),
               fontWeight: FontWeight.bold,

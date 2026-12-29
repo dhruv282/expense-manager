@@ -1,5 +1,6 @@
 import 'package:expense_manager/components/home/home.dart';
 import 'package:expense_manager/providers/auth_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:expense_manager/providers/dashboard_widgets_provider.dart';
 import 'package:expense_manager/providers/expense_provider.dart';
 import 'package:expense_manager/providers/theme_provider.dart';
@@ -18,6 +19,9 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(providers: [
       ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ChangeNotifierProvider(
+        create: (_) => CurrencyProvider()..initialize(),
+      ),
       ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ChangeNotifierProvider(create: (_) => ExpenseProvider()),
       ChangeNotifierProvider(

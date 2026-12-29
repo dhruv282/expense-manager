@@ -1,12 +1,12 @@
 import 'package:expense_manager/providers/expense_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 class PieChartWidget extends StatefulWidget {
   final Map<String, double> Function(ExpenseProvider) getCategoryData;
-  final String Function(ExpenseProvider) getDefaultLabel;
+  final String Function(ExpenseProvider, CurrencyProvider) getDefaultLabel;
   final List<Color>? colorList;
   const PieChartWidget(
       {super.key,
@@ -19,13 +19,13 @@ class PieChartWidget extends StatefulWidget {
 }
 
 class _PieChartWidgetState extends State<PieChartWidget> {
-  final currencyFormatter = NumberFormat.simpleCurrency();
   String touchedKey = "";
 
   @override
   Widget build(BuildContext context) {
     final colorList = widget.colorList ?? Colors.primaries;
     final expenseProvider = Provider.of<ExpenseProvider>(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
     final Map<String, double> categoryTotals =
         widget.getCategoryData(expenseProvider);
     final List<PieChartSectionData> pieChartSectionData = [];
@@ -68,8 +68,8 @@ class _PieChartWidgetState extends State<PieChartWidget> {
               )),
               Text(
                 touchedKey.isEmpty
-                    ? widget.getDefaultLabel(expenseProvider)
-                    : "$touchedKey\n${currencyFormatter.format(categoryTotals[touchedKey])}",
+                    ? widget.getDefaultLabel(expenseProvider, currencyProvider)
+                    : "$touchedKey\n${currencyProvider.format(categoryTotals[touchedKey]!)}",
                 textAlign: TextAlign.center,
               ),
             ])));

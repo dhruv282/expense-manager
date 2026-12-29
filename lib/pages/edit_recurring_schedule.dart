@@ -1,4 +1,3 @@
-import 'package:currency_text_input_formatter/currency_text_input_formatter.dart';
 import 'package:expense_manager/components/category/add_category_dialog.dart';
 import 'package:expense_manager/components/expense_form/constants.dart';
 import 'package:expense_manager/components/form_helpers/form_dropdown.dart';
@@ -7,6 +6,7 @@ import 'package:expense_manager/components/form_helpers/form_field.dart';
 import 'package:expense_manager/components/recurring_schedule_form/recurring_schedule_form.dart';
 import 'package:expense_manager/data/recurring_schedule.dart';
 import 'package:expense_manager/providers/expense_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:expense_manager/utils/logger/logger.dart';
 import 'package:expense_manager/utils/snackbar/snackbar.dart';
 import 'package:flutter/material.dart';
@@ -60,6 +60,7 @@ class _EditRecurringScheduleState extends State<EditRecurringSchedule> {
   @override
   Widget build(BuildContext context) {
     final expenseProvider = Provider.of<ExpenseProvider>(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
     final theme = Theme.of(context);
     return Scaffold(
         body: SafeArea(
@@ -129,9 +130,9 @@ class _EditRecurringScheduleState extends State<EditRecurringSchedule> {
                         CustomFormField(
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
-                          inputFormatter:
-                              CurrencyTextInputFormatter.simpleCurrency(
-                                  enableNegative: false),
+                          inputFormatter: currencyProvider.inputFormatter(
+                            enableNegative: false,
+                          ),
                           controller:
                               formControllerMap[amountTextFormFieldLabel]!,
                           labelText: amountTextFormFieldLabel,
@@ -219,11 +220,9 @@ class _EditRecurringScheduleState extends State<EditRecurringSchedule> {
                     lastExecuted: widget.schedule.lastExecuted,
                     description:
                         formControllerMap[descriptionTextFormFieldLabel]!.text,
-                    cost: double.parse(
-                        formControllerMap[amountTextFormFieldLabel]!
-                            .text
-                            .replaceFirst("\$", "")
-                            .replaceAll(",", "")),
+                    cost: currencyProvider.parseAmount(
+                      formControllerMap[amountTextFormFieldLabel]!.text,
+                    ),
                     category:
                         formControllerMap[categoryTextFormFieldLabel]!.text,
                     autoConfirm: recurrenceScheduleAutoConfirm,
