@@ -1,3 +1,4 @@
+import 'package:expense_manager/components/dashboard_widgets/category_over_time_chart.dart';
 import 'package:expense_manager/components/dashboard_widgets/expense_pie_chart.dart';
 import 'package:expense_manager/components/dashboard_widgets/expense_vs_income_line_chart.dart';
 import 'package:expense_manager/components/dashboard_widgets/expense_vs_income_pie_chart.dart';
@@ -7,6 +8,7 @@ enum DashboardWidgetId {
   expensePieChart,
   expenseVsIncomePie,
   expenseVsIncomeLineChart,
+  categoryOverTimeChart,
 }
 
 extension DashboardWidgetIdExtension on DashboardWidgetId {
@@ -19,6 +21,7 @@ extension DashboardWidgetIdExtension on DashboardWidgetId {
       DashboardWidgetId.expensePieChart => 'Expense Distribution',
       DashboardWidgetId.expenseVsIncomePie => 'Expense vs Income',
       DashboardWidgetId.expenseVsIncomeLineChart => 'Expense Trends',
+      DashboardWidgetId.categoryOverTimeChart => 'Category Trends',
     };
   }
 
@@ -27,6 +30,7 @@ extension DashboardWidgetIdExtension on DashboardWidgetId {
       DashboardWidgetId.expensePieChart => (2, 2),
       DashboardWidgetId.expenseVsIncomePie => (2, 2),
       DashboardWidgetId.expenseVsIncomeLineChart => (2, 1),
+      DashboardWidgetId.categoryOverTimeChart => (2, 2),
     };
   }
 
@@ -37,6 +41,8 @@ extension DashboardWidgetIdExtension on DashboardWidgetId {
         ExpenseVsIncomePieChart().getWidget(),
       DashboardWidgetId.expenseVsIncomeLineChart =>
         ExpenseVsIncomeLineChart().getWidget(),
+      DashboardWidgetId.categoryOverTimeChart =>
+        CategoryOverTimeChart().getWidget(),
     };
   }
 }
