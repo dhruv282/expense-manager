@@ -1,7 +1,7 @@
 import 'package:expense_manager/components/dashboard_widgets/dashboard_widget.dart';
 import 'package:expense_manager/providers/expense_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 class ExpenseAndIncomeSummary extends DashboardWidget {
@@ -12,12 +12,10 @@ class ExpenseAndIncomeSummary extends DashboardWidget {
 }
 
 class ExpenseAndIncomeSummaryWidget extends StatelessWidget {
-  final currencyFormatter =
-      NumberFormat.simpleCurrency(name: 'USD', decimalDigits: 2);
-
   ExpenseAndIncomeSummaryWidget({super.key});
 
   Card getCard(MaterialColor c, IconData icon, String title, double total,
+          CurrencyProvider currencyProvider,
           {bool isSavings = false}) =>
       Card(
         color: isSavings ? null : c.shade100,
@@ -38,7 +36,7 @@ class ExpenseAndIncomeSummaryWidget extends StatelessWidget {
                       color: c.shade700,
                       fontWeight: FontWeight.bold,
                     )),
-                Text(currencyFormatter.format(total),
+                Text(currencyProvider.format(total),
                     style: TextStyle(
                       color: c.shade700,
                     )),
@@ -51,6 +49,7 @@ class ExpenseAndIncomeSummaryWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expenseProvider = Provider.of<ExpenseProvider>(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
     var income = 0.0;
     var expenses = 0.0;
     for (var expense in expenseProvider.expenses) {
@@ -70,10 +69,12 @@ class ExpenseAndIncomeSummaryWidget extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     spacing: 3,
                     children: [
-                  getCard(Colors.green, Icons.arrow_downward, 'Income', income),
-                  getCard(Colors.red, Icons.arrow_upward, 'Expenses', expenses),
+                  getCard(Colors.green, Icons.arrow_downward, 'Income', income,
+                      currencyProvider),
+                  getCard(Colors.red, Icons.arrow_upward, 'Expenses', expenses,
+                      currencyProvider),
                   getCard(savings >= 0.0 ? Colors.green : Colors.red,
-                      Icons.savings, 'Savings', savings,
+                      Icons.savings, 'Savings', savings, currencyProvider,
                       isSavings: true),
                 ]))));
   }

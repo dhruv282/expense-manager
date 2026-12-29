@@ -1,7 +1,6 @@
 import 'package:expense_manager/components/dashboard_widgets/dashboard_widget.dart';
 import 'package:expense_manager/components/dashboard_widgets/helpers/pie_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 class ExpensePieChart extends DashboardWidget {
   @override
@@ -20,15 +19,14 @@ class ExpensePieChart extends DashboardWidget {
         }
         return categoryTotals;
       },
-      getDefaultLabel: (expenseProvider) {
-        final currencyFormatter = NumberFormat.simpleCurrency();
+      getDefaultLabel: (expenseProvider, currencyProvider) {
         double expenseTotal = 0;
         for (var expense in expenseProvider.expenses) {
           if (!expenseProvider.isIncome(expense.category)) {
             expenseTotal += expense.cost;
           }
         }
-        return "Total\n${currencyFormatter.format(expenseTotal)}";
+        return "Total\n${currencyProvider.format(expenseTotal)}";
       },
     );
   }

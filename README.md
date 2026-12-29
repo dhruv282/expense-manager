@@ -18,6 +18,8 @@ Expense Manager is an open-source expense tracking and visualization app develop
 
 🎨 **Customizable Themes** — Automatically adapts to system light/dark mode, with user override support for manual theme and base color selection.
 
+💱 **Currency Display** — Choose from commonly used currencies, including USD, EUR, GBP, CAD, AUD, JPY, INR, and CHF. This changes displayed currency formatting only; it does not convert stored amounts.
+
 🫆 **Device-Level Authentication** - Protects access with biometrics or system passcode for an extra layer of security.
 
 <p align="center">

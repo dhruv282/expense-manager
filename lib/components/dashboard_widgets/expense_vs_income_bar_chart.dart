@@ -1,6 +1,7 @@
 import 'package:expense_manager/components/dashboard_widgets/dashboard_widget.dart';
 import 'package:expense_manager/components/dashboard_widgets/helpers/bar_chart.dart';
 import 'package:expense_manager/providers/expense_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -30,9 +31,7 @@ class _ExpenseVsIncomeBarChartContentState
   @override
   Widget build(BuildContext context) {
     final expenseProvider = Provider.of<ExpenseProvider>(context);
-    final compactCurrencyFormatter =
-        NumberFormat.compactCurrency(symbol: '\$', decimalDigits: 0);
-    final simpleCurrencyFormatter = NumberFormat.simpleCurrency();
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
 
     // Map (year, month) to (income, expense)
     monthlyIncomeAndExpenses = {};
@@ -86,7 +85,7 @@ class _ExpenseVsIncomeBarChartContentState
         return SideTitleWidget(
           meta: meta,
           child: Text(
-            compactCurrencyFormatter.format(value),
+            currencyProvider.formatCompact(value),
             style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
@@ -126,7 +125,7 @@ class _ExpenseVsIncomeBarChartContentState
             ),
             children: [
               TextSpan(
-                  text: simpleCurrencyFormatter.format(rod.toY),
+                  text: currencyProvider.format(rod.toY),
                   style: TextStyle(
                     color: rod.color,
                     fontSize: 12,

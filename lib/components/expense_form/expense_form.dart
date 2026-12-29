@@ -6,6 +6,7 @@ import 'package:expense_manager/components/recurring_schedule_form/recurring_sch
 import 'package:expense_manager/data/expense_data.dart';
 import 'package:expense_manager/data/recurring_schedule.dart';
 import 'package:expense_manager/providers/expense_provider.dart';
+import 'package:expense_manager/providers/currency_provider.dart';
 import 'package:expense_manager/utils/logger/logger.dart';
 import 'package:expense_manager/components/form_helpers/date_picker.dart';
 import 'package:expense_manager/components/form_helpers/form_dropdown.dart';
@@ -69,6 +70,7 @@ class _ExpenseFormState extends State<ExpenseForm> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final expenseProvider = Provider.of<ExpenseProvider>(context);
+    final currencyProvider = Provider.of<CurrencyProvider>(context);
     return SafeArea(
       child: isSubmitting
           ? const Center(child: CircularProgressIndicator())
@@ -196,10 +198,9 @@ class _ExpenseFormState extends State<ExpenseForm> {
                         description: widget
                             .controllerMap[descriptionTextFormFieldLabel]!.text
                             .trim(),
-                        cost: double.parse(widget
-                            .controllerMap[amountTextFormFieldLabel]!.text
-                            .replaceFirst("\$", "")
-                            .replaceAll(",", "")),
+                        cost: currencyProvider.parseAmount(
+                          widget.controllerMap[amountTextFormFieldLabel]!.text,
+                        ),
                         date: DateFormat('M/d/yyyy').parse(
                             widget.controllerMap[dateTextFormFieldLabel]!.text),
                         category: widget
